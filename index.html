@@ -43,6 +43,7 @@ article{padding:14px 16px;margin-bottom:14px}article>div{margin-top:4px}button:d
 #nav .navav{width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;border:2px solid var(--tape)}
 .thu{border:0;background:none;padding:0;display:block}
 .moi{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:6;border-radius:20px;background:var(--navy);color:#fff;font-size:14px}
+.nhan{display:inline-block;background:var(--navy);color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:800}td:first-child{white-space:nowrap;vertical-align:top;color:var(--mute)}td{overflow-wrap:anywhere}
 </style></head><body>
 <header><h1>Chợ May Việt</h1><p>Đơn hàng, vải vóc, phụ liệu, máy móc cho dân may</p></header><div class="tape"></div>
 <main><p class="meta" id="note">Đang tải…</p><div id="view"></div></main>
@@ -165,7 +166,7 @@ function suggest(w,publish){const d=$("#dlg");d.textContent="";const sort=el("se
    a.append(btn("Xem chi tiết",()=>{d.close();go("Trang chủ",{sel:x.u+"/"+x.t.id})}),btn("💬 Chat thỏa thuận giá",()=>{d.close();draft="Tôi cần mua: "+w.ten+", giá mong muốn "+price(w)+". Mình thỏa thuận được không?";ask(x.u,x.t)},"primary"));list.append(a)})};
  sort.onchange=near.onchange=fill;const err=el("p");
  d.append(el("h3","Shop đang bán phù hợp"),sort,lb,list,btn("Đăng bài cần mua",async()=>{if(await publish()){d.close();go("Tài khoản")}else err.textContent=$("#note").textContent},"primary"),btn("Đóng, không đăng",()=>d.close()),err);fill();d.showModal()}
-const ver=u=>!!D.duyet[u]?.hs, tien=n=>n.toLocaleString("vi-VN")+"đ";
+const ver=u=>{const d=D.duyet[u],p=D.tin[u]?.pf||{};return!!d?.hs&&(!d.ten||((p.ten||d.ten)==d.ten&&(p.mst||"")==(d.mst||"")))}, tien=n=>n.toLocaleString("vi-VN")+"đ";
 function fees(u){const cfg=D.duyet._cfg?.fees||[],paid=D.duyet[u]?.paid||[],m=D.tn[u]?.m||[];
  return m.filter(x=>x.hd&&huyState({...x,from:u}).st!="huy").map(x=>{const ok=(D.tn[x.to]?.m||[]).find(n=>n.ok==x.id&&n.to==u);if(!ok)return;
   const fee=[...cfg].reverse().find(c=>c.at<=ok.at)?.fee||0,d=new Date(ok.at);return fee&&{loai:x.hd.loaiHD=="npl"?"Mua vải/NPL":"Gia công",id:x.id,fee,at:ok.at,paid:paid.includes(x.id),due:new Date(d.getFullYear(),d.getMonth()+1,5,23,59).getTime()}}).filter(Boolean)}
@@ -198,7 +199,7 @@ const pl=loai=="Phụ liệu",sell=!buy&&(vai||pl);
  form((buy?"Cần mua":"Đăng bài")+": "+loai,F,buy?"Xem gợi ý":"Gửi duyệt",async(v,f)=>{const anh=[];
   try{for(const x of [...(f.elements.anh?.files||[])].slice(0,vai&&!buy||pl&&!buy?3:5))anh.push(await store(x))}catch(e){$("#note").textContent="Không tải được ảnh. Thử ảnh khác.";return false}
   delete v.dy;const h=me(),w={loai,...v,mb:goods?mb:"",...(xg?{gia:""}:{}),...(pl?(()=>{const r=plRow(v.cl),u=" "+v.dv.slice(2),unit=x=>/[0-9]$/.test(x||"")?x+u:x||"";return{nhom:r.g||plGroup(v.cl),n1:r.a,n2:r.b,sl:unit(v.sl),moq:unit(v.moq),k1:v.k1||"",k2:v.k2||""}})():{}),ht:v.ht||"",sl:v.sl||"",tho:v.tho||""};
-  const publish=()=>put("tin/"+uid,{ds:[{...w,anh,id:nid(),at:Date.now(),cn:h.ten,mst:h.mst||"",kieu:h.kieu},...(D.tin[uid]?.ds||[])].slice(0,50)});
+  const publish=()=>put("tin/"+uid,{ds:[{...w,anh,id:nid(),at:Date.now(),cn:h.ten,mst:h.mst||"",kieu:h.kieu},...(D.tin[uid]?.ds||[])]});
   if(buy){setTimeout(()=>suggest(w,publish));return true}return publish()});
  if(goods)$("#dlg form").elements.loai.onchange=ev=>{$("#dlg").close();post(ev.target.value,mb)};
  if(pl){const fm=$("#dlg form"),e=fm.elements,lab=(k,t)=>e[k].closest("label").firstChild.textContent=t;let last;
@@ -206,29 +207,30 @@ const pl=loai=="Phụ liệu",sell=!buy&&(vai||pl);
    [["k1",r.a],["k2",r.b]].forEach(([k,n])=>{e[k].closest("label").hidden=!n;e[k].disabled=!n;if(n)lab(k,n)});units()};
   const units=()=>{const u=e.dv.value.slice(2);lab("gia",(buy?"Giá mong muốn":"Đơn giá")+" (đ / "+u+")");lab("moq","Số lượng tối thiểu MOQ ("+u+")");lab("sl",(buy?"Số lượng cần":"Số lượng hiện có")+" ("+u+")")};
   e.cl.addEventListener("change",apply);e.cl.addEventListener("input",apply);e.dv.onchange=units;apply()}}
-const send=(to,extra)=>put("tn/"+uid,{m:[...(D.tn[uid]?.m||[]),{id:nid(),to,at:Date.now(),ten:me()?.ten||"",...extra}].slice(-200)});
+const send=(to,extra)=>put("tn/"+uid,{m:[...(D.tn[uid]?.m||[]),{id:nid(),to,at:Date.now(),ten:me()?.ten||"",...extra}]});
 const so=v=>Number(String(v||"").replace(/\D/g,""))||0, tienSo=n=>n.toLocaleString("vi-VN");
 const PT=["Chuyển khoản trực tiếp theo mốc","Thanh toán sau kiểm hàng (công nợ thỏa thuận)","Tiền mặt khi nhận hàng","Trung gian giữ tiền qua đối tác/app (Sắp triển khai, cần đối tác cấp phép)"];
 const DK=[["kiem","Kiểm hàng",["AQL / cảm quan","Kiểm 100% trước khi xuất","Kiểm tại xưởng"]],["loi","Xử lý lỗi",["Làm lại miễn phí","Khấu trừ theo biên bản","Đổi trả hàng lỗi"]],["tre","Phạt trễ hạn",["Không phạt","Theo % mỗi ngày, có mức trần","Gia hạn có xác nhận"]],["tc","Tranh chấp",["Thương lượng ưu tiên","Hòa giải qua sàn","Trọng tài / Tòa án"]]];
-function contract(to){if(!gate())return;const d=$("#dlg");d.textContent="";
- const ref=about.startsWith(to+"/")?about:[...msgs()].reverse().find(m=>(m.from==to||m.to==to)&&m.ref)?.ref||"";
- const mau=loaiHD=>{d.close();const gc=loaiHD=="gc";
-  form(gc?"Thỏa thuận gia công":"Thỏa thuận đặt mua vải / NPL",[["sp",gc?"Sản phẩm, quy cách":"Tên hàng, mã vải/NPL"],...(gc?[]:[["tp","Thành phần, chất liệu"],["kho","Khổ, GSM, màu"]]),["sl","Số lượng","money"],["dvt","Đơn vị tính",gc?["sản phẩm","bộ","chiếc"]:["mét","kg","cuộn","chiếc"]],["dg","Đơn giá (đồng)","money"],["pct","Tỷ lệ đặt cọc",["0%","10%","20%","30%","50%","Tùy chỉnh"],"30%"],["tcoc","Tiền cọc (đồng)","money","",1],["pttt","Phương thức thanh toán",PT],["han","Hạn giao hàng","date"],["noi","Nơi giao hàng (địa chỉ hoặc link Maps)"],
-   ...(gc?[["nl","Bên cấp vải, phụ liệu; tỷ lệ hao hụt"],...DK.flatMap(([k,n,o])=>[[k,n,o],[k+"_gc","Ghi chú: "+n.toLowerCase(),"","",1]])]:[["vat","Xuất hóa đơn VAT",["Có","Không"]],["doitra","Đổi trả khi lệch màu, lỗi cây, thiếu số lượng","area"]]),
+function contract(to,q){if(!gate())return;const d=$("#dlg");d.textContent="";
+ const ref=q?.ref?q.ref:about.startsWith(to+"/")?about:[...msgs()].reverse().find(m=>(m.from==to||m.to==to)&&m.ref)?.ref||"";
+ const mau=loaiHD=>{d.close();const gc=loaiHD=="gc",may=loaiHD=="may";
+  form("Thỏa thuận: "+LOAIHD[loaiHD],[["sp",gc?"Sản phẩm, quy cách":may?"Loại máy, hãng, model":"Tên hàng, mã vải/NPL"],...(gc?[]:[["tp",may?"Tình trạng, năm sản xuất":"Thành phần, chất liệu"],["kho",may?"Số serial, phụ kiện kèm theo":"Khổ, GSM, màu"]]),["sl","Số lượng","money",q?.sl],["dvt","Đơn vị tính",gc?["sản phẩm","bộ","chiếc"]:may?["chiếc","bộ"]:["mét","kg","cuộn","chiếc"]],["dg","Đơn giá (đồng)","money",q?.gia],["pct","Tỷ lệ đặt cọc",["0%","10%","20%","30%","50%","Tùy chỉnh"],"30%"],["tcoc","Tiền cọc (đồng)","money","",1],["pttt","Phương thức thanh toán",PT],["han","Hạn giao hàng","date"],["noi","Nơi giao hàng (địa chỉ hoặc link Maps)"],
+   ...(gc?[["nl","Bên cấp vải, phụ liệu; tỷ lệ hao hụt"],...DK.flatMap(([k,n,o])=>[[k,n,o],[k+"_gc","Ghi chú: "+n.toLowerCase(),"","",1]])]:[["vat","Xuất hóa đơn VAT",["Có","Không"]],["doitra",may?"Bảo hành, kiểm tra khi bàn giao":"Đổi trả khi lệch màu, lỗi cây, thiếu số lượng","area"]]),
    ["hdt","Bạn có muốn tạo Hợp đồng điện tử theo mẫu không?",["Chỉ thỏa thuận nhanh","Tạo hợp đồng điện tử để 2 bên ký"]],["dy","Tôi đồng ý với Quy chế & Điều khoản","check"]],"Gửi đề nghị",v=>{
    const sl=so(v.sl),dg=so(v.dg),tong=sl*dg,coc=v.pct=="Tùy chỉnh"?so(v.tcoc):Math.round(tong*parseInt(v.pct)/100),fail=t=>{$("#note").textContent=t;return false};
    if(!sl||!dg)return fail("Số lượng và đơn giá phải lớn hơn 0.");if(coc>tong)return fail("Tiền cọc không được lớn hơn tổng tiền.");if(v.pttt==PT[3])return fail("Trung gian giữ tiền chưa triển khai, hãy chọn phương thức khác.");
-   const h={loaiHD,a:me().ten,sp:v.sp,sl:tienSo(sl)+" "+v.dvt,gia:tienSo(dg)+"đ / "+v.dvt,tong:tienSo(tong)+"đ",coc:(v.pct=="Tùy chỉnh"?"Tùy chỉnh: ":v.pct+" = ")+tienSo(coc)+"đ",pttt:v.pttt,han:v.han.split("-").reverse().join("/"),noi:v.noi,dt:v.hdt.startsWith("Tạo")?1:0};
+   if(q&&flat().some(x=>x.hd?.bg==q.id&&huyState(x).st!="huy"))return fail("Báo giá này đã có thỏa thuận.");
+   const h={loaiHD,bg:q?.id||"",a:me().ten,sp:v.sp,sl:tienSo(sl)+" "+v.dvt,gia:tienSo(dg)+"đ / "+v.dvt,tong:tienSo(tong)+"đ",coc:(v.pct=="Tùy chỉnh"?"Tùy chỉnh: ":v.pct+" = ")+tienSo(coc)+"đ",pttt:v.pttt,han:v.han.split("-").reverse().join("/"),noi:v.noi,dt:v.hdt.startsWith("Tạo")?1:0};
    if(gc){h.nl=v.nl;DK.forEach(([k])=>h[k]=v[k]+(v[k+"_gc"]?". "+v[k+"_gc"]:""))}else Object.assign(h,{tp:v.tp,kho:v.kho,vat:v.vat,doitra:v.doitra});
-   return send(to,{ref,hd:h})},"Mẫu tham khảo, chưa thay thế hợp đồng ký tay hoặc chữ ký số. App không giữ tiền cọc.");
+   return send(to,{ref,hd:h})},"Mẫu tham khảo, chưa thay thế hợp đồng ký tay hoặc chữ ký số. App không giữ tiền cọc. "+chuPhi());
   const f=$("#dlg form"),e=f.elements,tong=el("p","","gia"),canh=el("p","⚠ Sàn không được tự giữ tiền của hai bên khi chưa có đối tác thanh toán được cấp phép. Phương thức trung gian chưa dùng được.","meta");
   e.dg.closest("label").after(tong);e.pttt.closest("label").after(canh);[...e.pttt.options].at(-1).disabled=true;
   const tinh=()=>{const t=so(e.sl.value)*so(e.dg.value),tuy=e.pct.value=="Tùy chỉnh";tong.textContent="Tổng tiền: "+tienSo(t)+"đ";e.tcoc.readOnly=!tuy;if(!tuy)e.tcoc.value=tienSo(Math.round(t*parseInt(e.pct.value)/100))};
   f.addEventListener("input",tinh);f.addEventListener("change",tinh);tinh();
   const mine=me(),nhanh=btn("Điền địa chỉ của tôi",()=>{e.noi.value=[mine.dc,mine.noi,isMap(mine.map)?mine.map:""].filter(Boolean).join(", ")});e.noi.closest("label").after(nhanh)};
- d.append(el("h3","Chọn loại thỏa thuận"),btn("Thỏa thuận gia công",()=>mau("gc"),"wide"),btn("Thỏa thuận đặt mua vải / NPL",()=>mau("npl"),"wide"),btn("Đóng",()=>d.close()));d.showModal()}
+ d.append(el("h3","Chọn loại thỏa thuận"),btn("Thỏa thuận gia công",()=>mau("gc"),"wide"),btn("Thỏa thuận đặt mua vải / NPL",()=>mau("npl"),"wide"),btn("Thỏa thuận mua bán máy móc",()=>mau("may"),"wide"),btn("Đóng",()=>d.close()));d.showModal()}
 function decide(u,key,val,reason){const d=JSON.parse(JSON.stringify(D.duyet[u]||{}));
- if(key=="hs")d.hs=val;else{d.tin=d.tin||{};d.tc=d.tc||{};if(val){d.tin[key]=val;delete d.tc[key]}else{delete d.tin[key];d.tc[key]=reason}}
+ if(key=="hs"){d.hs=val;d.ten=D.hs[u]?.ten;d.mst=D.hs[u]?.mst||""}else{d.tin=d.tin||{};d.tc=d.tc||{};if(val){d.tin[key]=val;delete d.tc[key]}else{delete d.tin[key];d.tc[key]=reason}}
  return put("duyet/"+u,d)}
  async function attach(x){const img=x.type.startsWith("image/"),fail=t=>{$("#note").textContent=t;return null};
  if(x.size>1e7)return fail("File quá 10MB.");
@@ -253,13 +255,14 @@ function apply(u,t){form("Ứng tuyển: "+t.ten,[["ten","Họ tên"],["sdt","S�
  return send(u,{ref:u+"/"+t.id,txt:"",cv:{ten:x.ten,sdt:x.sdt,kn:x.kn,vt:t.ten,att}})},"Bản thử: hồ sơ chưa được bảo mật riêng tư, đừng gửi CV và số điện thoại thật.")}
 function chatView(v,empty){if(!chat){const two=el("div","","two");["Tin nhắn","Thỏa thuận","Ứng viên"].forEach(n=>{const b=btn(n,()=>{sub=n;draw()});b.setAttribute("aria-pressed",sub==n);two.append(b)});v.append(two);
   if(sub=="Ứng viên"){const l=msgs().filter(x=>x.cv&&x.to==uid);l.forEach(x=>{const a=el("article");cvBox(a,x);a.append(btn("Mở trò chuyện",()=>{chat=x.from;draw()}));v.append(a)});if(!l.length)empty("Chưa có hồ sơ ứng tuyển.");return}
-  if(sub=="Thỏa thuận"){const m=msgs(),r=m.filter(x=>x.hd);r.forEach(x=>{const o=x.from==uid?x.to:x.from;v.append(btn("TT-"+x.id.toUpperCase()+": "+x.hd.sp+" ("+(stageOf(x).done?"Hoàn tất":stageOf(x).agreed?GD[stageOf(x).lv]:"Chờ xác nhận")+")",()=>{chat=o;draw()},"wide"))});if(!r.length)empty("Chưa có thỏa thuận.");return}}const all=msgs(),name=u=>posts().find(x=>x.u==u&&x.st=="ok")?.t.cn||[...all].reverse().find(m=>m.from==u&&m.ten)?.ten||"Khách "+u.slice(-4);
-  if(!chat){const ps=[...new Set(all.map(m=>m.from==uid?m.to:m.from))];ps.forEach(u=>{const b=btn("",()=>{chat=u;draw()},"wide");b.append(av(u,name(u)),name(u));v.append(b)});if(!ps.length)empty("Chưa có tin nhắn. Bấm “Nhắn tin” trên một tin để bắt đầu.");return}
-  v.append(el("h3",(ver(chat)?"✔ ":"")+name(chat)),el("p","⚠ Tin nhắn chưa mã hóa riêng tư. Không gửi giấy tờ, mật khẩu, số tài khoản. CV nhận được chỉ dùng cho tuyển dụng, không chia sẻ hay dùng vào việc khác.","warn"));
+  if(sub=="Thỏa thuận"){const m=msgs(),r=m.filter(x=>x.hd);r.forEach(x=>{const o=x.from==uid?x.to:x.from,g=stageOf(x),h=x.hd;v.append(btn(["TT-"+x.id.toUpperCase(),LOAIHD[h.loaiHD||"gc"],h.sp,h.sl,h.tong,"Đối tác: "+(pf(o).ten||x.ten||o.slice(-4)),huyState(x).st=="huy"?"Đã hủy":g.done?"Hoàn tất":!g.agreed?"Chờ xác nhận":!daKy(x)?"Chờ ký hợp đồng":buocCua(x)[g.lv]].filter(Boolean).join(" • "),()=>{chat=o;draw()},"wide"))});if(!r.length)empty("Chưa có thỏa thuận.");return}}const all=msgs(),name=u=>posts().find(x=>x.u==u&&x.st=="ok")?.t.cn||[...all].reverse().find(m=>m.from==u&&m.ten)?.ten||"Khách "+u.slice(-4);
+  if(!chat){const ps=[...new Set(all.map(m=>m.from==uid?m.to:m.from))];if(daAn().length)v.append(btn(xemAn?"‹ Hội thoại chính":"🗄 Đã lưu trữ ("+daAn().length+")",()=>{xemAn=!xemAn;draw()}));ps.filter(u=>daAn().includes(u)==xemAn).forEach(u=>{const b=btn("",()=>{chat=u;draw()},"wide");b.append(av(u,name(u)),name(u));v.append(b)});if(!ps.length)empty("Chưa có tin nhắn. Bấm “Nhắn tin” trên một tin để bắt đầu.");return}
+  v.append(btn(daAn().includes(chat)?"Khôi phục hội thoại":"🗄 Lưu trữ hội thoại",()=>anChat(chat)),el("h3",(ver(chat)?"✔ ":"")+name(chat)),el("p","⚠ Tin nhắn chưa mã hóa riêng tư. Không gửi giấy tờ, mật khẩu, số tài khoản. CV nhận được chỉ dùng cho tuyển dụng, không chia sẻ hay dùng vào việc khác.","warn"));
   const ref=about.startsWith(chat+"/")?about:[...all].reverse().find(m=>(m.from==chat||m.to==chat)&&m.ref)?.ref,pin=posts().find(x=>x.u+"/"+x.t.id==ref&&x.st=="ok");if(pin)v.append(btn("📌 "+pin.t.ten+": "+price(pin.t),()=>go("Trang chủ",{sel:ref}),"wide"));
   all.filter(m=>(m.from==chat||m.to==chat)&&!an(m)).forEach(m=>{const a=el("article");a.append(el("div",(m.from==uid?"Bạn":name(chat))+", "+new Date(m.at).toLocaleString("vi-VN"),"meta"));
    if(m.hd&&stageOf(m).done&&!moRa.has(m.id)){a.append(el("div","✔ TT-"+m.id.toUpperCase()+" • Đã hoàn tất","tt"),btn("Xem chi tiết",()=>{moRa.add(m.id);draw()}));v.append(a);return}
-   if(m.hd){const h=m.hd;a.append(el("h2","Thỏa thuận TT-"+m.id.toUpperCase()),el("div","Bên đề nghị: "+h.a));[["Loại","_"],...TRUONG(h)].forEach(([n,k])=>a.append(el("div",n+": "+(k=="_"?(h.loaiHD=="npl"?"Mua vải / NPL":"Gia công"):h[k]))));
+   if(m.hd&&stageOf(m).done)a.append(btn("✕ Thu gọn",()=>{moRa.delete(m.id);draw()}));
+   if(m.hd){const h=m.hd;a.append(el("h2","Thỏa thuận TT-"+m.id.toUpperCase()),el("div","Bên đề nghị: "+h.a));[["Loại","_"],...TRUONG(h)].forEach(([n,k])=>a.append(el("div",n+": "+(k=="_"?LOAIHD[h.loaiHD||"gc"]:h[k]))));if(h.noi)a.append(banDo(h.noi));if(!stageOf(m).agreed)a.append(el("div",chuPhi(),"meta"));
     const ok=all.find(n=>n.ok==m.id&&n.from==m.to);a.append(el("div",ok?"✔ "+(ok.from==uid?"Bạn":ok.ten)+" đã đồng ý lúc "+new Date(ok.at).toLocaleString("vi-VN"):m.from==uid?"✔ Đã gửi (chờ bên kia xác nhận)":"Chờ bạn xác nhận","tt"));
     const cb=el("input"),lb=el("label");cb.type="checkbox";lb.append(cb,"Tôi đồng ý Quy chế và Chính sách dữ liệu");if(!ok&&m.to==uid)a.append(lb,btn("Tôi đồng ý",e=>{if(!verified())return verify();const b=e.target;if(b.textContent=="Tôi đồng ý")b.textContent="Bấm lần nữa: đồng ý thỏa thuận và Quy chế";else{if(!cb.checked){$("#note").textContent="Hãy tích đồng ý Quy chế và Chính sách dữ liệu.";lb.className="warn";return}if(msgs().some(n=>n.ok==m.id&&n.from==uid))return;b.hidden=true;return send(m.from,{ok:m.id,ten:me().ten})}},"primary"))}
    else a.append(el("div",m.ok?"Đã đồng ý thỏa thuận":m.txt));
@@ -287,14 +290,15 @@ const anhF=(label)=>["anh",label,"file","",1], files=async(f,n)=>{const out=[];f
 let stab="Sản phẩm";
 function capa(u,r){const bai=r.find(x=>x.t.loai=="Nhận gia công")?.t||{},h=u==uid&&me()||{},hs=pf(u).nl||{chuyen:h.chuyen,tho:h.tho,cs:h.cs,sp:h.hang,at:h.at},moi=(hs.at||0)>=(bai.at||0),o={};
  ["chuyen","tho","cs","sp","moq"].forEach(k=>o[k]=(moi?hs[k]||bai[k]:bai[k]||hs[k])||"");return o}
-function report(u,tin,xoa){form(xoa?"Yêu cầu xóa tài khoản và dữ liệu":"Báo cáo vi phạm",[["ly",xoa?"Lý do, ghi chú":"Nội dung vi phạm","area"]],"Gửi",f=>put("bc/"+uid,{r:[...(D.bc[uid]?.r||[]),{id:nid(),u,tin,xoa,ly:f.ly,at:Date.now()}].slice(-50)}).then(ok=>{if(ok)setTimeout(()=>{$("#note").textContent="Đã gửi đến quản trị viên.";$("#note").scrollIntoView({block:"nearest"})},50);return ok}))}
-async function erase(u){const tn=(D.tn[u]?.m||[]).filter(m=>m.hd||m.ok);
+function report(u,tin,xoa){form(xoa?"Yêu cầu xóa tài khoản và dữ liệu":"Báo cáo vi phạm",[["ly",xoa?"Lý do, ghi chú":"Nội dung vi phạm","area"]],"Gửi",f=>put("bc/"+uid,{r:[...(D.bc[uid]?.r||[]),{id:nid(),u,tin,xoa,ly:f.ly,at:Date.now()}]}).then(ok=>{if(ok)setTimeout(()=>{$("#note").textContent="Đã gửi đến quản trị viên.";$("#note").scrollIntoView({block:"nearest"})},50);return ok}))}
+async function erase(u){const tn=(D.tn[u]?.m||[]).filter(m=>m.hd||m.ok||m.sig||m.st||m.nhac||m.huy||m.huyr||m.bg||m.bgr);
  for(const k of ["tin","hs","bc"]){if(local)delete D[k][u];else await db.doc(k+"/"+u).delete();delete D[k][u]}
  await put("tn/"+u,{m:tn});await put("duyet/"+u,{paid:D.duyet[u]?.paid||[]});if(local)await saveLocal();draw()}
 function reports(v){const done=D.duyet._cfg?.done||[],l=Object.entries(D.bc).flatMap(([by,d])=>(d.r||[]).map(x=>({...x,by}))).filter(x=>!done.includes(x.id));v.append(el("h3","Báo cáo và yêu cầu xóa ("+l.length+")"));
- l.forEach(x=>{const p=posts().find(y=>y.u==x.u&&y.t.id==x.tin),a=el("article");a.append(el("h2",x.xoa?"Yêu cầu xóa dữ liệu":"Báo cáo vi phạm"),el("div",(p?"Bài: "+p.t.ten:"Hồ sơ: "+(pf(x.u).ten||x.u.slice(-6)))),el("div",x.ly));
+ l.forEach(x=>{const p=posts().find(y=>y.u==x.u&&y.t.id==x.tin),a=el("article");a.append(el("h2",x.kn?"Khiếu nại quyết định":x.xoa?"Yêu cầu xóa dữ liệu":"Báo cáo vi phạm"),el("div",(p?"Bài: "+p.t.ten:"Hồ sơ: "+(pf(x.u).ten||x.u.slice(-6)))),el("div",x.ly));
   const xong=()=>put("duyet/_cfg",{...D.duyet._cfg,done:[...done,x.id]});
-  if(p)a.append(btn("Gỡ bài này",async()=>{await decide(x.u,x.tin,null,"Vi phạm: "+x.ly);await xong()}));
+  if(p&&x.kn)a.append(btn("Khôi phục bài",async()=>{await decide(x.u,x.tin,sigT(p.t));await xong()}));
+  if(p&&!x.kn)a.append(btn("Gỡ bài này",async()=>{await decide(x.u,x.tin,null,"Vi phạm: "+x.ly);await xong()}));
   if(x.xoa)a.append(btn("Xóa dữ liệu người này",e=>{const b=e.target;if(b.textContent=="Xóa dữ liệu người này"){b.textContent="Bấm lần nữa để xóa hẳn";return}return xong().then(()=>erase(x.u))}));
   a.append(btn("Đã xử lý",xong));v.append(a)})}
 const GD=["May mẫu và duyệt mẫu","Đang sản xuất","Giao hàng, chờ kiểm","Hoàn thiện, chờ thanh toán","Hoàn tất"], sao=n=>"★".repeat(n)+"☆".repeat(5-n);
@@ -304,15 +308,16 @@ function stageOf(h){const a=flat().filter(x=>x.st==h.id&&(x.from==h.from||x.from
  return{agreed,xn,lv:cho??4,done:agreed&&cho===undefined&&huyState(h).st!="huy"}}
 const closed=(u,t)=>!["Tuyển thợ","Nhận gia công"].includes(t.loai)&&flat().some(m=>m.hd&&m.ref==u+"/"+t.id&&[m.from,m.to].includes(u)&&flat().some(o=>o.ok==m.id&&o.from==m.to&&o.at>(t.molai||0))&&huyState(m).st!="huy");
 function nhatKy(a,h){const l=flat().filter(x=>(x.st==h.id||x.nhac==h.id||x.sig==h.id)&&(x.from==h.from||x.from==h.to)).sort((p,q)=>p.at-q.at);
- l.forEach(x=>a.append(el("div",(x.nhac?"🔔 Nhắc mốc TT-"+h.id.toUpperCase():x.sig?"✍ Ký hợp đồng":"✔ Xác nhận: "+GD[x.s])+" • "+(x.from==uid?"Bạn":"Bên kia")+" • "+new Date(x.at).toLocaleString("vi-VN"),"meta")))}
-function stageBox(a,h){const g=stageOf(h);if(!g.agreed)return;const other=h.from==uid?h.to:h.from,ma="TT-"+h.id.toUpperCase();
+ l.forEach(x=>a.append(el("div",(x.nhac?"🔔 Nhắc mốc TT-"+h.id.toUpperCase():x.sig?"✍ Ký hợp đồng":"✔ Xác nhận: "+buocCua(h)[x.s])+" • "+(x.from==uid?"Bạn":"Bên kia")+" • "+new Date(x.at).toLocaleString("vi-VN"),"meta")))}
+function stageBox(a,h){const g=stageOf(h),B=buocCua(h);if(!g.agreed)return;const other=h.from==uid?h.to:h.from,ma="TT-"+h.id.toUpperCase();
  if(huyBox(a,h,other,g))return;
- a.append(el("div",g.done?"✔ Hoàn tất":"Giai đoạn "+(g.lv+1)+"/5: "+GD[g.lv],"warn"));
+ if(!daKy(h)){a.append(el("div","🔒 Hai bên ký hợp đồng xong mới mở tiến độ","warn"));return}
+ a.append(el("div",g.done?"✔ Hoàn tất":"Giai đoạn "+(g.lv+1)+"/5: "+B[g.lv],"warn"));
  if(!g.done){const set=g.xn[g.lv],toi=set.has(uid),kia=set.has(other);
   a.append(el("div","Bạn: "+(toi?"✔ đã xác nhận":"chưa xác nhận")+" • Bên kia: "+(kia?"✔ đã xác nhận":"chưa xác nhận"),"meta"));
-  const b=btn(toi?"✔ Bạn đã xác nhận (chờ bên kia)":"Xác nhận xong bước này",()=>send(other,{st:h.id,s:g.lv,txt:"Đã xác nhận xong: "+GD[g.lv]+" ("+ma+")"}),"primary");b.disabled=toi;a.append(b);
+  const b=btn(toi?"✔ Bạn đã xác nhận (chờ bên kia)":"Xác nhận xong bước này",()=>send(other,{st:h.id,s:g.lv,txt:"Đã xác nhận xong: "+B[g.lv]+" ("+ma+")"}),"primary");b.disabled=toi;a.append(b);
   const last=Math.max(0,...flat().filter(x=>x.nhac==h.id&&x.from==uid).map(x=>x.at)),con=last+864e5-Date.now();
-  const n=btn(con>0?"🔔 Nhắc lại sau "+Math.ceil(con/36e5)+" giờ":"🔔 Thúc ép / Nhắc mốc",()=>send(other,{nhac:h.id,txt:"🔔 Nhắc mốc "+ma+": "+GD[g.lv]+". Mong bên bạn xử lý đúng hạn."}));n.disabled=con>0;a.append(n);return}
+  const n=btn(con>0?"🔔 Nhắc lại sau "+Math.ceil(con/36e5)+" giờ":"🔔 Thúc ép / Nhắc mốc",()=>send(other,{nhac:h.id,txt:"🔔 Nhắc mốc "+ma+": "+B[g.lv]+". Mong bên bạn xử lý đúng hạn."}));n.disabled=con>0;a.append(n);return}
  if((D.tin[uid]?.dg||[]).some(r=>r.id==h.id))a.append(el("div","✔ Đã đánh giá","tt"));
  else a.append(btn("Đánh giá",()=>form("Đánh giá đơn "+ma,[["sao","Số sao",["5","4","3","2","1"]],["nx","Nhận xét","area"]],"Gửi đánh giá",f=>rateOrder(h.id,other,+f.sao,f.nx)),"primary"))}
 async function rateOrder(orderId,target,score,comment){const h=flat().find(x=>x.hd&&x.id==orderId),fail=t=>{$("#note").textContent=t;return false};
@@ -330,7 +335,7 @@ function audit(v){v.append(el("h3","Kiểm định sao"));Object.keys(D.tin).fil
   a.append(btn("Ghi kết quả hòa giải",()=>form("Biên bản hòa giải",[["kq","Kết quả xử lý (công khai)","area"],["bb","Biên bản: ý kiến hai bên (chỉ quản trị xem)","area"],["anh","Ảnh đối chứng","file","",1]],"Lưu",async(x,f)=>{const anh=await files(f,3);
    if(!await put("bc/"+uid,{bb:[...(D.bc[uid]?.bb||[]),{key:r.key,bb:x.bb,anh}]}))return false;return put("duyet/"+r.to,{...D.duyet[r.to],hg:{...D.duyet[r.to]?.hg,[r.key]:x.kq}})}),"primary"));v.append(a)})}
 const TRUONG=h=>[["sp",h.loaiHD=="npl"?"Tên hàng, mã vải/NPL":"Sản phẩm, quy cách"],["tp","Thành phần, chất liệu"],["kho","Khổ, GSM, màu"],["sl","Số lượng"],["gia","Đơn giá"],["tong","Tổng tiền"],["coc","Đặt cọc"],["pttt","Phương thức thanh toán"],["han","Hạn giao hàng"],["noi","Nơi giao hàng"],["vat","Xuất hóa đơn VAT"],["nl","Bên cấp vải/NPL, hao hụt"],["kiem","Kiểm hàng"],["loi","Xử lý lỗi"],["tre","Phạt trễ hạn"],["tc","Tranh chấp"],["phat","Kiểm hàng, lỗi, phạt trễ, tranh chấp"],["doitra","Đổi trả khi lệch màu, lỗi cây, thiếu số lượng"]].filter(([k])=>h[k]).map(([k,n])=>[n,k]);
-const vanBan=h=>["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM","Độc lập - Tự do - Hạnh phúc",h.loaiHD=="npl"?"HỢP ĐỒNG MUA BÁN VẢI / NGUYÊN PHỤ LIỆU":"HỢP ĐỒNG GIA CÔNG HÀNG MAY MẶC","Số: TT-"+h.id.toUpperCase()+" • Lập ngày "+new Date(h.at).toLocaleDateString("vi-VN"),"Bên A (bên đề nghị): "+h.a,"Bên B: bên ký xác nhận bên dưới",
+const vanBan=h=>["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM","Độc lập - Tự do - Hạnh phúc",h.loaiHD=="may"?"HỢP ĐỒNG MUA BÁN MÁY MÓC":h.loaiHD=="npl"?"HỢP ĐỒNG MUA BÁN VẢI / NGUYÊN PHỤ LIỆU":"HỢP ĐỒNG GIA CÔNG HÀNG MAY MẶC","Số: TT-"+h.id.toUpperCase()+" • Lập ngày "+new Date(h.at).toLocaleDateString("vi-VN"),"Bên A (bên đề nghị): "+h.a,"Bên B: bên ký xác nhận bên dưới",
  ...TRUONG(h).map(([n,k],i)=>"Điều "+(i+1)+". "+n+": "+(h[k]||"")),"Điều khoản chung: hai bên thực hiện đúng nội dung trên; tranh chấp được thương lượng, không được thì hòa giải, trọng tài hoặc tòa án có thẩm quyền.","Chú thích: mẫu tham khảo, chưa thay thế chữ ký số hợp pháp khi giao dịch giá trị lớn."];
 async function bam(t){if(crypto.subtle)return[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");let x=2166136261;for(const c of t){x^=c.codePointAt(0);x=Math.imul(x,16777619)}return"fnv-"+(x>>>0).toString(16)}
 const chuKy=h=>[h.from,h.to].map(u=>flat().find(x=>x.sig==h.id&&x.from==u));
@@ -360,12 +365,20 @@ function huyBox(a,h,other,g){const c=huyState(h),q=c.q;if(q){a.append(el("div","
  if(!g.done)a.append(btn("Yêu cầu hủy hợp đồng",()=>huyForm(h,other)))}
 function disputes(v){v.append(el("h3","Hợp đồng chờ hòa giải"));flat().filter(x=>x.hd).forEach(h=>{const c=huyState(h);if(c.st!="hoagiai")return;const a=el("article","TT-"+h.id.toUpperCase()+" • "+h.hd.sp);a.append(el("div",c.q.ly+" • "+c.q.cp+" "+(c.q.gc||"")));
  a.append(btn("Xử lý",()=>form("Xử lý yêu cầu hủy",[["huy","Kết luận",["Hủy hợp đồng","Tiếp tục thực hiện"]],["gc","Ghi chú xử lý","area"]],"Lưu",f=>put("duyet/"+h.from,{...D.duyet[h.from],xl:{...D.duyet[h.from]?.xl,[c.q.id]:{huy:f.huy=="Hủy hợp đồng"?1:0,gc:f.gc}}})),"primary"));v.append(a)})}
-function baoGia(to,ref){if(!gate())return;form("Gửi báo giá",[["g","Đơn giá (đồng)","money"],["n","Số lượng","money"],["c","Thời gian giao, ghi chú","area","",1]],"Gửi",v=>send(to,{ref,bg:1,txt:"Báo giá: "+v.g+"đ, số lượng "+v.n+". "+v.c}))}
+function baoGia(to,ref){if(!gate())return;form("Gửi báo giá",[["g","Đơn giá (đồng)","money"],["n","Số lượng","money"],["c","Thời gian giao, ghi chú","area","",1]],"Gửi",v=>send(to,{ref,bg:1,gia:v.g,sl:v.n,txt:"Báo giá: "+v.g+"đ, số lượng "+v.n+". "+v.c}))}
 function bgBox(a,m){const r=flat().find(x=>x.bgr==m.id&&(x.from==m.to||x.from==m.from));
- if(r){a.append(el("div",r.dy?"✔ Đã đồng ý báo giá":"✖ Đã từ chối: "+r.ly,"tt"));if(r.dy)a.append(btn("Lập thỏa thuận",()=>{about=m.ref||"";contract(m.from==uid?m.to:m.from)},"primary"));return}
+ if(r){a.append(el("div",r.dy?"✔ Đã đồng ý báo giá":"✖ Đã từ chối: "+r.ly,"tt"));const co=flat().find(x=>x.hd?.bg==m.id&&huyState(x).st!="huy");if(co)return void a.append(el("div","Đã lập thỏa thuận TT-"+co.id.toUpperCase(),"meta"));if(r.dy)a.append(btn("Lập thỏa thuận",()=>{about=m.ref||"";contract(m.from==uid?m.to:m.from,m)},"primary"));return}
  if(m.to!=uid)return void a.append(el("div","Chờ bên kia trả lời báo giá","meta"));
  const tl=(dy,ly="")=>send(m.from,{bgr:m.id,dy,ly,ref:m.ref,txt:dy?"Đồng ý báo giá":"Từ chối báo giá: "+ly});
  a.append(btn("Đồng ý báo giá",()=>tl(1),"primary"),btn("Từ chối báo giá",()=>form("Từ chối báo giá",[["ly","Lý do ngắn"]],"Gửi",f=>tl(0,f.ly))))}
+const nhan=t=>el("span",t.loai=="Đơn gia công"?"TÌM XƯỞNG":t.loai=="Nhận gia công"?"NHẬN GIA CÔNG":t.loai=="Tuyển thợ"?"TUYỂN DỤNG":t.mb=="Mua"?"CẦN MUA":"ĐANG BÁN","nhan");
+const WF={gc:GD,npl:["Xác nhận đơn","Chuẩn bị hàng","Giao nhận","Kiểm đếm và chất lượng","Thanh toán"],may:["Xác nhận đơn","Đặt cọc (nếu có)","Bàn giao, vận chuyển","Kiểm tra máy","Thanh toán"]},buocCua=h=>WF[h.hd?.loaiHD]||GD;
+const LOAIHD={gc:"Gia công",npl:"Mua vải / NPL",may:"Mua bán máy móc"}, daKy=h=>!h.hd.dt||chuKy(h).every(Boolean), phi=()=>D.duyet._cfg?.fees?.at(-1)?.fee||0;
+const chuPhi=()=>phi()?"Phí nền tảng: "+tien(phi())+" mỗi thỏa thuận, bên đề nghị chịu, hạn ngày 05 tháng sau.":"Phí nền tảng: đang miễn phí.";
+const banDo=x=>link("📍 Mở bản đồ",(x.match(/https:\/\/\S+/)||[]).find(isMap)||"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(x));
+const daAn=()=>D.bc[uid]?.an||[], anChat=u=>put("bc/"+uid,{an:daAn().includes(u)?daAn().filter(x=>x!=u):[...daAn(),u]});
+const LYDO=["Thiếu thông tin bắt buộc","Tin trùng lặp","Thông tin gây hiểu nhầm","Nội dung không được phép","Ảnh không phù hợp hoặc không rõ","Spam, lạm dụng liên hệ","Lý do khác"];
+const boBai=(u,t,ten)=>form(ten,[["ma","Mã lý do",LYDO],["ly","Mô tả cụ thể, cách sửa","area"]],ten,f=>decide(u,t.id,null,f.ma+": "+f.ly));
 function company(v,r){const u=shop,p=pf(u),t=r[0]?.t,ten=t?.cn||p.ten||"Cửa hàng",mine=u==uid,hid=D.duyet[u]?.an||[];
  v.append(btn("‹ Quay lại",()=>go("Trang chủ")));const top=el("article");top.append(av(u,ten,"big"),el("h2",(ver(u)?"✔ ":"")+ten));
  top.append(el("div",[ver(u)&&"Đã xác thực",t?.kieu||p.kieu].filter(Boolean).join(" • "),"tt"));
@@ -385,25 +398,26 @@ const go=(t,o={})=>{tab=t;sel=o.sel||null;shop=o.shop||null;chat=o.chat||null;dr
 const ICON={"Đơn gia công":"🧵","Vải":"🧶","Phụ liệu":"🪡","Máy móc":"⚙️","Thành phẩm":"👕","Tuyển thợ":"👷","Nhận gia công":"🏭"};
 function tile({u,t}){const b=btn("",()=>go("Trang chủ",{sel:u+"/"+t.id}),"app");
  if(t.anh?.length){const i=pic(t.anh[0]);i.className="ic";b.append(i)}else b.append(el("div",ICON[t.loai]||"📦","ic"));
- b.append(el("span",t.ten),el("small",t.sp||price(t)),el("small",(t.moq?"MOQ "+t.moq+" • ":"")+t.noi));return b}
+ b.append(nhan(t),el("span",t.ten),el("small",t.sp||price(t)),el("small",(t.moq?"MOQ "+t.moq+" • ":"")+t.noi));return b}
 const price=t=>t.loai=="Nhận gia công"?"Báo giá theo mẫu":t.gia+(t.dv&&/[0-9]$/.test(t.gia)?" "+t.dv:"");
 const ask=(u,t)=>{about=u+"/"+t.id;go("Tin nhắn",{chat:u})};
 function quote(u,t){if(!gate())return;
- if(t.loai=="Nhận gia công")return form("Yêu cầu báo giá",[["p","Sản phẩm cần may"],["n","Số lượng"],["c","Chất liệu, thời hạn, ghi chú","area"]],"Gửi yêu cầu",v=>{about=u+"/"+t.id;return send(u,{ref:about,txt:"Yêu cầu báo giá: "+v.p+", số lượng "+v.n+". "+v.c}).then(ok=>{if(ok)setTimeout(()=>ask(u,t));return ok})});form("Gửi báo giá",[["g","Đơn giá"],["n","Số lượng"],["c","Thời gian giao, ghi chú"]],"Gửi",v=>{about=u+"/"+t.id;return send(u,{ref:about,bg:1,txt:"Báo giá cho “"+t.ten+"”: giá "+v.g+", số lượng "+v.n+". "+v.c}).then(ok=>{if(ok)setTimeout(()=>ask(u,t));return ok})})}
+ if(t.loai=="Nhận gia công")return form("Yêu cầu báo giá",[["p","Sản phẩm cần may"],["n","Số lượng"],["c","Chất liệu, thời hạn, ghi chú","area"]],"Gửi yêu cầu",v=>{about=u+"/"+t.id;return send(u,{ref:about,txt:"Yêu cầu báo giá: "+v.p+", số lượng "+v.n+". "+v.c}).then(ok=>{if(ok)setTimeout(()=>ask(u,t));return ok})});form("Gửi báo giá",[["g","Đơn giá"],["n","Số lượng"],["c","Thời gian giao, ghi chú"]],"Gửi",v=>{about=u+"/"+t.id;return send(u,{ref:about,bg:1,gia:v.g,sl:v.n,txt:"Báo giá cho “"+t.ten+"”: giá "+v.g+", số lượng "+v.n+". "+v.c}).then(ok=>{if(ok)setTimeout(()=>ask(u,t));return ok})})}
 function card(x,mode){const{u,t,st}=x,a=el("article");
  if(t.anh?.length){const p=el("div","","pics");t.anh.forEach(id=>p.append(pic(id)));a.append(p,el("div",t.anh.length+" ảnh","meta"))}
- a.append(el("h2",t.ten),el("div",price(t),"gia"));const tb=el("table");
+ a.append(nhan(t),el("h2",t.ten),el("div",price(t),"gia"));const tb=el("table");
  [["Loại",t.loai],["Nhu cầu",t.mb&&"Cần "+t.mb.toLowerCase()],["Phân nhóm",t.nhom],["Thành phần",t.tp],["Quy cách",t.qc],[t.n1,t.k1],[t.n2,t.k2],["Tình trạng",t.tt],["Hình thức",t.ht],[t.nhom?"Phụ liệu":"Chất liệu",t.cl],["Màu",t.mau],["Khổ (cm)",t.kho],["GSM",t.gsm],["Sản phẩm thường gia công",t.sp],["Số chuyền",t.chuyen],["Số thợ",t.tho],["Công suất/tháng",t.cs],[t.loai=="Tuyển thợ"?"Số người cần tuyển":"Số lượng",t.sl],["Thời gian làm việc",t.ca],["Môi trường, đãi ngộ",t.mt],["MOQ",t.moq],["Hạn giao",t.han],["VAT",t.vat],["Khu vực",t.noi]].forEach(([k,val])=>{if(val){const r=tb.insertRow();r.append(el("td",k),el("td",val))}});
  a.append(tb,el("div",(t.loai=="Tuyển thợ"&&t.mo?"Yêu cầu công việc: ":"")+(t.mo||"")),el("div",(ver(u)?"✔ Đã xác thực • ":"")+(t.kieu||"Người đăng")+": "+t.cn+(t.mst?", MST "+t.mst:""),"meta"));
  const r=el("div","","row act");a.append(r);
  if(mode=="duyet"){const h=D.hs[u];a.append(el("div",h&&h.ten==t.cn&&(h.mst||"")==t.mst?"Khớp hồ sơ: "+h.dc+", Zalo "+h.sdt:"Cảnh báo: không khớp hồ sơ","tt"));
-  r.append(btn("Duyệt",()=>decide(u,t.id,sigT(t)),"primary"),btn("Từ chối",()=>form("Từ chối bài",[["ly","Lý do"]],"Từ chối",f=>decide(u,t.id,null,f.ly))))}
+  r.append(btn("Duyệt",()=>decide(u,t.id,sigT(t)),"primary"),btn("Từ chối",()=>boBai(u,t,"Từ chối bài")))}
  else{if(u==uid){a.append(el("div",st=="ok"?"Đã duyệt":st=="no"?"Bị từ chối: "+D.duyet[u].tc[t.id]:"Chờ duyệt","tt"));
    if(closed(u,t)){a.append(el("div",t.loai=="Đơn gia công"?(flat().some(m=>m.hd&&m.ref==u+"/"+t.id&&stageOf(m).done)?"✔ Đơn đã hoàn tất, bài đang ẩn":"🛠 Đang thi công, bài đang ẩn khỏi chợ"):"🔒 Đã khóa / Đã khớp đơn: bài đang ẩn khỏi chợ","warn"));r.append(btn("Mở lại tin",()=>put("tin/"+uid,{ds:D.tin[uid].ds.map(m=>m.id==t.id?{...m,molai:Date.now()}:m)})))}
+   if(st=="no")r.append(btn("Khiếu nại quyết định",()=>form("Khiếu nại quyết định",[["ly","Giải trình","area"]],"Gửi",f=>put("bc/"+uid,{r:[...(D.bc[uid]?.r||[]),{id:nid(),u,tin:t.id,kn:1,ly:f.ly,at:Date.now()}]}))));
    r.append(btn("Xóa bài",e=>{const b=e.target;if(b.textContent=="Xóa bài")b.textContent="Bấm lần nữa để xóa";else put("tin/"+uid,{ds:D.tin[uid].ds.filter(m=>m.id!=t.id)})}))}
   if(t.loai=="Tuyển thợ"&&(u!=uid||local))r.append(btn("Ứng tuyển / Gửi CV",()=>apply(u,t),"primary"));
   if(u!=uid||local)r.append(btn("Xem shop",()=>go("Trang chủ",{shop:u})),btn("💬 Chat",()=>ask(u,t)),btn(t.loai=="Nhận gia công"?"Yêu cầu báo giá":"Báo giá",()=>quote(u,t),"primary"))}
- if(admin&&mode!="duyet"&&st=="ok")r.append(btn("Gỡ bài",()=>form("Gỡ bài vi phạm",[["ly","Lý do"]],"Gỡ bài",f=>decide(u,t.id,null,f.ly))));
+ if(admin&&mode!="duyet"&&st=="ok")r.append(btn("Gỡ bài",()=>boBai(u,t,"Gỡ bài")));
  if(mode!="duyet"&&(u!=uid||local))a.append(btn("⚑ Báo cáo vi phạm",()=>report(u,t.id)));
  return a}
 let side="Đơn gia công",hf="";
@@ -440,13 +454,13 @@ function account(v){const h=me();
  v.append(btn(h?"Sửa hồ sơ":"Xác thực qua Zalo",verify,"primary wide"));
  const mine=posts().filter(x=>x.u==uid),g=el("div","","two");[["Bài đang hiện","ok"],["Bài chờ duyệt","cho"]].forEach(([n,k])=>{const c=el("article",n);c.append(el("div",String(mine.filter(x=>x.st==k).length),"gia"));g.append(c)});v.append(g);if(admin)v.append(btn("Kiểm duyệt ("+(posts().filter(x=>x.st=="cho").length+Object.entries(D.hs).filter(([u,h])=>D.duyet[u]?.hs!=sigH(h)).length)+" đang chờ)",()=>go("Kiểm duyệt"),"wide"));v.append(btn("Pháp lý và quy chế",()=>go("Pháp lý"),"wide"),btn("Yêu cầu xóa tài khoản và dữ liệu",()=>report(uid,"",1),"wide"),el("h3","Bài đã đăng"));
  posts().filter(x=>x.u==uid).forEach(x=>v.append(card(x)))}
-function review(v){disputes(v);reports(v);audit(v);v.append(btn("Thông tin chủ quản",()=>{const c=D.duyet._cfg?.cq||{};form("Thông tin chủ quản (công khai)",[["ten","Tên đơn vị hoặc cá nhân vận hành","",c.ten],["dc","Địa chỉ trụ sở hoặc cư trú","",c.dc],["dd","Người đại diện theo pháp luật","",c.dd],["mst","Mã số thuế","",c.mst],["kn","Kênh tiếp nhận phản ánh, khiếu nại","",c.kn]],"Lưu",f=>put("duyet/_cfg",{...D.duyet._cfg,cq:f}))},"wide"));v.append(btn("Cài số Zalo quản trị",()=>form("Số Zalo nhận mã",[["zalo","Số Zalo","tel",D.duyet._cfg?.zalo]],"Lưu",f=>put("duyet/_cfg",{...D.duyet._cfg,...f}))),btn("Cài phí và tài khoản nhận tiền",()=>form("Phí mỗi thỏa thuận",[["fee","Phí (đồng, 0 = miễn phí)","",String(D.duyet._cfg?.fees?.at(-1)?.fee||0)],["bank","Ngân hàng, số tài khoản, tên chủ","",D.duyet._cfg?.bank,1]],"Lưu",f=>put("duyet/_cfg",{...D.duyet._cfg,bank:f.bank,fees:[...(D.duyet._cfg?.fees||[]),{at:Date.now(),fee:Math.max(0,parseInt(f.fee.replace(/\D/g,""))||0)}]}))));
+function review(v){Object.entries(D.hs).forEach(([u,h])=>{const d=D.duyet[u];if(d?.hs==sigH(h)&&!d.ten)put("duyet/"+u,{...d,ten:h.ten,mst:h.mst||""})});disputes(v);reports(v);audit(v);v.append(btn("Thông tin chủ quản",()=>{const c=D.duyet._cfg?.cq||{};form("Thông tin chủ quản (công khai)",[["ten","Tên đơn vị hoặc cá nhân vận hành","",c.ten],["dc","Địa chỉ trụ sở hoặc cư trú","",c.dc],["dd","Người đại diện theo pháp luật","",c.dd],["mst","Mã số thuế","",c.mst],["kn","Kênh tiếp nhận phản ánh, khiếu nại","",c.kn]],"Lưu",f=>put("duyet/_cfg",{...D.duyet._cfg,cq:f}))},"wide"));v.append(btn("Cài số Zalo quản trị",()=>form("Số Zalo nhận mã",[["zalo","Số Zalo","tel",D.duyet._cfg?.zalo]],"Lưu",f=>put("duyet/_cfg",{...D.duyet._cfg,...f}))),btn("Cài phí và tài khoản nhận tiền",()=>form("Phí mỗi thỏa thuận",[["fee","Phí (đồng, 0 = miễn phí)","",String(D.duyet._cfg?.fees?.at(-1)?.fee||0)],["bank","Ngân hàng, số tài khoản, tên chủ","",D.duyet._cfg?.bank,1]],"Lưu",f=>put("duyet/_cfg",{...D.duyet._cfg,bank:f.bank,fees:[...(D.duyet._cfg?.fees||[]),{at:Date.now(),fee:Math.max(0,parseInt(f.fee.replace(/\D/g,""))||0)}]}))));
  Object.keys(D.tn).forEach(u=>{const b=debt(u);if(!b.sum)return;const a=el("article",(D.hs[u]?.ten||u.slice(-6))+" nợ "+tien(b.sum));a.append(btn("Đã nhận đủ tiền",()=>put("duyet/"+u,{...D.duyet[u],paid:fees(u).map(x=>x.id)})));v.append(a)});
  v.append(el("h3","Hồ sơ chờ xác thực"));
  Object.entries(D.hs).filter(([u,h])=>D.duyet[u]?.hs!=sigH(h)&&D.duyet[u]?.tc_hs!=sigH(h)).forEach(([u,h])=>{const a=el("article");if(h.gp?.startsWith("data:image/")){const m=pic(h.gp);m.style.maxWidth="100%";a.append(m)}
-  a.append(btn("Từ chối hồ sơ",()=>form("Từ chối hồ sơ",[["ly","Lý do"]],"Từ chối",f=>put("duyet/"+u,{...D.duyet[u],hs:"",tc_hs:sigH(h),ly:f.ly}))));a.append(el("h2",h.ten),isMap(h.map)?link("📍 Vị trí đăng ký",h.map):"",el("div",[h.kieu,h.mst&&"MST "+h.mst,h.dc,h.noi,h.bio].filter(Boolean).join(", ")),el("div","Kiểm tra Zalo "+h.sdt+" đã gửi mã "+(h.ma||"(chưa có)"),"tt"),btn("Đã nhận đúng mã, duyệt",()=>decide(u,"hs",sigH(h)),"primary"));v.append(a)});
+  a.append(btn("Từ chối hồ sơ",()=>form("Từ chối hồ sơ",[["ly","Lý do"]],"Từ chối",f=>put("duyet/"+u,{...D.duyet[u],hs:"",tc_hs:sigH(h),ly:f.ly}))));a.append(el("h2",h.ten),(()=>{const tb=el("table");[["Ngày gửi",new Date(h.at).toLocaleString("vi-VN")],["Loại",h.kieu],["Mã số thuế",h.mst||"Không có"],["Địa chỉ",h.dc],["Khu vực",h.noi],["Số Zalo",h.sdt],["Mã đã cấp",h.ma||"(chưa có)"],["Giấy phép",h.gp?"Có ảnh ở trên":"Chưa có"],["Giới thiệu",h.bio||""]].forEach(([k,x])=>{const r=tb.insertRow();r.append(el("td",k),el("td",x))});return tb})(),isMap(h.map)?link("📍 Vị trí đăng ký",h.map):"",btn("Yêu cầu bổ sung",()=>form("Yêu cầu bổ sung",[["ly","Cần bổ sung gì","area"]],"Gửi",f=>put("duyet/"+u,{...D.duyet[u],hs:"",tc_hs:sigH(h),ly:"Cần bổ sung: "+f.ly}))),btn("Đã nhận đúng mã, duyệt",()=>decide(u,"hs",sigH(h)),"primary"));v.append(a)});
  v.append(el("h3","Tin chờ duyệt"));posts().filter(x=>x.st=="cho").forEach(x=>v.append(card(x,"duyet")))}
-const moRa=new Set(),h_dt=m=>m.hd.dt;let khoa="",soTin=0;
+let xemAn=false;const moRa=new Set(),h_dt=m=>m.hd.dt;let khoa="",soTin=0;
 const day=()=>scrollTo(0,document.documentElement.scrollHeight), moi=btn("↓ Về tin mới nhất",day,"moi");moi.hidden=true;document.body.append(moi);
 const xaDay=()=>document.documentElement.scrollHeight-innerHeight-scrollY>150;
 addEventListener("scroll",()=>moi.hidden=!(tab=="Tin nhắn"&&chat&&xaDay()));
@@ -461,7 +475,7 @@ function redraw(){const a=document.activeElement;if(a&&$("#view").contains(a)&&/
 (async()=>{
  draw();const off=async()=>{Object.assign(D,await loadLocal());local=true;uid="thu";admin=true;
   asset={upload:async b=>({id:await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})})};
-  draw();$("#note").textContent="Chế độ thử: dữ liệu chỉ lưu trên trình duyệt này, bạn đóng cả vai người đăng và người duyệt."};
+  draw();$("#note").textContent="BẢN DEMO, không dùng cho giao dịch thật. Dữ liệu chỉ lưu trên trình duyệt này, bạn đóng cả vai người đăng và người duyệt."};
  if(!window.claude)return off();
  const[d,u]=await Promise.all([claude.use("db"),claude.use("user")]).catch(()=>[]);if(!d||!u)return off();
  db=d;uid=await u.id();admin=await u.canEdit();claude.use("downloads").then(x=>dl=x,()=>{});claude.use("assets").then(a=>asset=a,()=>{});
